@@ -36,43 +36,40 @@ class MealDBClient:
         )
         return response.text.strip()
 
-
-
-
     def name_search(self,name):
         if not name or not name.strip():
             raise ValueError('Please enter a meal name')
-
+        
         name = name.replace(' ','')
-
+        
         data = self.make_request('search.php', {'s': name})
         meals = data.get('meals')
-
+        
         if not meals:
             raise ValueError(f"No meals found for '{name}'.")
-
-        food = []
+            
+        food = {}
         meal = meals[0]
         ingredients = {}
         instruction = meal.get('strInstructions')
         #Instructions = self.gemini_rewrite(instruction)
-
+        
         for i in range(1,21):
             ingredient = meal[f'strIngredient{i}'].strip()
             measure = meal[f'strMeasure{i}'].strip()
-
+            
             if ingredient and measure:
                 ingredients[ingredient] = measure
-        
+                
         if len(ingredients) > 0:
-            food.append({
+            food = {
                 'name': meal.get('strMeal'),
                 'id':meal.get('idMeal'),
                 'category':meal.get('strCategory'),
-                'country': meal.get('strCountry'),
+                'country':meal.get('strCountry'),
                 'image':meal.get('strMealThumb'),
                 'instructions': meal.get('strInstructions'),
-                'ingredients' : ingredients})
+                'ingredients' : ingredients}
         return food
 
     def search_by_ingredient(self, ingredient):
@@ -113,38 +110,37 @@ class MealDBClient:
                 })
             return results
 
-    def id_search(self,id):
-            if not id:
-                raise ValueError('Please enter a meal name')
-    
-            data = self.make_request('lookup.php', {'i': id})
-            meal = data.get('meals')
-    
-            if not meal:
-                raise ValueError(f"No meals found for Mealid '{id}'.")
-    
-            food = []
-            ingredients = {}
-            meal = meal[0]
+    def id_search(self,id:int):
+        if not id:
+            raise ValueError('Please enter a meal name')
+        
+        data = self.make_request('lookup.php', {'i': id})
+        meals = data.get('meals')
+        
+        if not meals:
+            raise ValueError(f"No meals found for Mealid '{id}'.")
             
-    
-            for i in range(1,21):
-                ingredient = meal[f'strIngredient{i}'].strip()
-                measure = meal[f'strMeasure{i}'].strip()
-    
-                if ingredient and measure:
-                    ingredients[ingredient] = measure
-    
-            if len(ingredients) > 0:
-                food.append({
-                    'name': meal.get('strMeal'),
-                    #'id':meal.get('idMeal'),
-                    'category':meal.get('strCategory'),
-                    'country': meal.get('strCountry'),
-                    'image':meal.get('strMealThumb'),
-                    'instructions': meal.get('strInstructions'),
-                    'ingredients' : ingredients})
-            return food
-
+        food = {}
+        ingredients = {}
+        meal = meals[0]
+        
+        
+        for i in range(1,21):
+            ingredient = meal[f'strIngredient{i}'].strip()
+            measure = meal[f'strMeasure{i}'].strip()
+            
+            if ingredient and measure:
+                ingredients[ingredient] = measure
+                
+        if len(ingredients) > 0:
+            food = {
+                'name': meal.get('strMeal'),
+                #'id':meal.get('idMeal'),
+                'category':meal.get('strCategory'),
+                'country': meal.get('strCountry'),
+                'image':meal.get('strMealThumb'),
+                'instructions': meal.get('strInstructions'),
+                'ingredients' : ingredients}
+        return food
 test = MealDBClient()
-print(test.name_search('meat ball'))
+print(test.id_search(53277))
