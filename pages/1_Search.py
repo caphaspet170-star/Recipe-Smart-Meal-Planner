@@ -4,9 +4,12 @@ from mock_data import search_meals
 st.title("🔍 Search Meals")
 
 mode = st.radio("Search by", ["Name", "Ingredient", "Category"], horizontal=True)
-query = st.text_input(f"Enter a {mode.lower()}")
 
-if st.button("Search"):
+with st.form("search_form"):
+    query = st.text_input(f"Enter a {mode.lower()}")
+    submitted = st.form_submit_button("Search")
+
+if submitted:
     if not query.strip():
         st.warning("Please type something to search.")
     else:
