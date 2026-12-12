@@ -1,0 +1,85 @@
+import re
+from fractions import Fraction
+
+# ================================
+# NUMBER 5: QUANTITY SCALING
+# Name: Yusuf Usman Ibrahim
+# Group Project: Recipe & Smart Meal Planner
+# ================================
+
+def parse_measure(measure):
+    """Split '1 1/2 cups' to number + unit"""
+    measure = measure.strip()
+    if not measure:
+        return None, ""
+
+    match = re.match(r'^(\d+\s+\d+/\d+|\d+/\d+|\d+\.?\d*)\s*(.*)?$', measure)
+    if not match:
+        return None, measure  # e.g. "to taste"
+
+    qty_str, unit = match.groups()
+    unit = (unit or "").strip()
+
+    try:
+        if ' ' in qty_str and '/' in qty_str:
+            whole, frac = qty_str.split()
+            qty = float(whole) + float(Fraction(frac))
+        elif '/' in qty_str:
+            qty = float(Fraction(qty_str))
+        else:
+            qty = float(qty_str)
+    except:
+        return None, measure
+
+    return qty, unit
+
+def validate_servings(value):
+    """Servings must be 1,2,3... not 0, not abc"""
+    if not re.match(r'^[1-9][0-9]*$', str(value).strip()):
+        raise ValueError("Servings must be a positive whole number like 2, 4, 6")
+    return int(value)
+
+class QuantityScaler:
+    """Main work for Number 5"""
+
+    @staticmethod
+    def scale_ingredients(ingredients, old_servings, new_servings):
+        # ingredients na dict like {"Chicken": "500g"} from main.py
+        old_servings = validate_servings(old_servings)
+        new_servings = validate_servings(new_servings)
+
+        factor = new_servings / old_servings
+        scaled = {}
+
+        for name, measure in ingredients.items():
+            qty, unit = parse_measure(measure)
+
+            if qty is None:
+                scaled[name] = measure
+                continue
+
+            new_qty = round(qty * factor, 2)
+            if new_qty == int(new_qty):
+                new_qty = int(new_qty)
+
+            scaled[name] = f"{new_qty} {unit}".strip()
+
+        return scaled
+
+# --- TEST: Use same style like your group mate own ---
+if __name__ == "__main__":
+    # Example from main.py: meat balls ingredients
+    sample = {
+        "Beef": "500g",
+        "Onion": "1",
+        "Salt": "1/2 tsp",
+        "Pepper": "to taste"
+    }
+
+    print("Original for 2 people:")
+    print(sample)
+
+    result = QuantityScaler.scale_ingredients(sample, 2, 4)
+
+    print("\nScaled for 4 people:")
+    print(result)
