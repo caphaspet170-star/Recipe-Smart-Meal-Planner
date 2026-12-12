@@ -8,6 +8,7 @@ defaults = {
     "meal_plan": {},          # e.g. {"Monday": [recipe, ...]}
     "servings": 4,            # number of people
     "favourites": [],         # saved recipes
+    "ai_cache": {},           # AI results saved per recipe id
 }
 for key, value in defaults.items():
     if key not in st.session_state:

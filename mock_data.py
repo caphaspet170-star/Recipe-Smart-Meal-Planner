@@ -53,3 +53,31 @@ def search_meals(query, mode):
         elif mode == "Category" and q == recipe["category"].lower():
             results.append(recipe)
     return results
+
+
+import time
+
+
+class AIServiceError(Exception):
+    """Stand-in. The real one will come from the Gemini helper."""
+
+
+def mock_ai_analysis(recipe):
+    """Fake Gemini response in the agreed format."""
+    time.sleep(1)  # pretend the AI takes a moment
+    return {
+        "simple_steps": [
+            f"Gather and wash all the ingredients for {recipe['name']}.",
+            "Chop everything and measure out your quantities.",
+            "Cook following the original method, tasting as you go.",
+            "Serve hot.",
+        ],
+        "difficulty": "Easy",
+        "substitutes": [
+            {
+                "original": recipe["ingredients"][0]["name"],
+                "substitute": "a cheaper local alternative",
+                "reason": "Easier to find in local markets",
+            }
+        ],
+    }

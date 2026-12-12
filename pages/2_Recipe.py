@@ -1,4 +1,5 @@
 import streamlit as st
+from mock_data import mock_ai_analysis, AIServiceError
 
 recipe = st.session_state.selected_recipe
 
@@ -31,3 +32,26 @@ if recipe["id"] in favourite_ids:
 elif st.button("⭐ Add to favourites"):
     st.session_state.favourites.append(recipe)
     st.rerun()
+
+    st.divider()
+st.subheader("🤖 AI Cooking Assistant")
+
+if st.button("✨ Simplify with AI"):
+    if recipe["id"] not in st.session_state.ai_cache:
+        try:
+            with st.spinner("Asking the AI..."):
+                st.session_state.ai_cache[recipe["id"]] = mock_ai_analysis(recipe)
+        except AIServiceError:
+            st.error("The AI assistant is unavailable right now. You can still follow the original recipe above.")
+
+analysis = st.session_state.ai_cache.get(recipe["id"])
+if analysis:
+    st.markdown(f'**Difficulty:** {analysis["difficulty"]}')
+
+    st.markdown("**Simple steps**")
+    for number, step in enumerate(analysis["simple_steps"], start=1):
+        st.write(f"{number}. {step}")
+
+    st.markdown("**Cheaper or local substitutes**")
+    for sub in analysis["substitutes"]:
+        st.write(f'- {sub["original"]} → {sub["substitute"]} ({sub["reason"]})')
