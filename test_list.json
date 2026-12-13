@@ -1,0 +1,47 @@
+{
+  "people": 4,
+  "items": [
+    {
+      "name": "garlic",
+      "quantity": 4.0,
+      "unit": "clove",
+      "recipes": [
+        "Pasta"
+      ]
+    },
+    {
+      "name": "milk",
+      "quantity": 3.0,
+      "unit": "cup",
+      "recipes": [
+        "Stew"
+      ]
+    },
+    {
+      "name": "olive oil",
+      "quantity": 7.0,
+      "unit": "tbsp",
+      "recipes": [
+        "Pasta",
+        "Stew"
+      ]
+    },
+    {
+      "name": "salt",
+      "quantity": null,
+      "unit": "pinch",
+      "recipes": [
+        "Pasta"
+      ]
+    },
+    {
+      "name": "spaghetti",
+      "quantity": 2000.0,
+      "unit": "g",
+      "recipes": [
+        "Pasta",
+        "Stew"
+      ]
+    }
+  ]
+}
