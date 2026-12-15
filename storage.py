@@ -1,22 +1,3 @@
-"""
-storage.py
-Part of: Recipe & Smart Meal Planner
-
-Save and load meal plans and favourites as JSON so they survive a page
-refresh or an app restart (Streamlit's session_state alone does not).
-
-    save_meal_plan(plan, plan_path("week 1"))
-    plan = load_meal_plan(plan_path("week 1"), default={})
-
-    favourites = FavouritesStore("data/favourites.json")
-    favourites.add(recipe)            # no duplicates, saved immediately
-    favourites.all()                  # list of Recipe
-
-Files are written atomically (temp file, then rename), so a crash mid-save
-cannot leave a half-written file. A corrupt file raises StorageError and is
-never silently overwritten. Standard library only.
-"""
-
 from __future__ import annotations
 
 import json
