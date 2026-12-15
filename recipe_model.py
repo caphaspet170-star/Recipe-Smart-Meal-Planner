@@ -1,24 +1,3 @@
-"""
-recipe_model.py
-Part of: Recipe & Smart Meal Planner
-
-One shared recipe format, plus small converters ("adapters") between the
-shapes the project already uses. Nothing here changes existing code: each
-module keeps its own input format and you convert at the edges.
-
-    MealDBClient output ──┐
-    raw TheMealDB JSON  ──┤
-    mock_data.py recipe ──┼──> to_recipe() ──> Recipe ──┬─> to_planner_recipe()
-    saved JSON          ──┘                             ├─> to_shopping_recipe()
-                                                        ├─> to_scaler_ingredients()
-                                                        └─> to_frontend_dict()
-
-    flatten_plan(weekly_plan) turns the planner's {day: {meal: [recipes]}}
-    into the {day: [recipes]} that ShoppingListGenerator.generate() reads.
-
-Standard library only.
-"""
-
 from __future__ import annotations
 
 import re
