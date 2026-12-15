@@ -1,8 +1,3 @@
-"""
-Checks that the new modules plug into code that already exists on main,
-without that code being changed. Skipped automatically if a module is absent.
-"""
-
 import unittest
 
 from recipe_model import flatten_plan, to_shopping_recipe
