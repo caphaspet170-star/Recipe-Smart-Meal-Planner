@@ -1,10 +1,8 @@
 import requests
-import requests
+import json
 from dotenv import load_dotenv
 from google import genai
-
-load_dotenv()
-client = genai.Client()
+from google.genai import types
 
 class MealDBClient:
     def __init__(self):
@@ -22,26 +20,41 @@ class MealDBClient:
             raise RuntimeError('Invalid JSON response received from TheMealDB.')
     
     
-    def gemini_rewrite(self,instruction):
-        prompt = f"""Rewrite the cooking instructions for this recipe into simple, well-structured numbered steps,step-by-step directions.
-        Keep all measurements, temperatures, and cooking times accurate. The cooking is made in nigeria so suggest locally available alternatives for ingredients that may be hard to find.
-        you may suggest a cheaper alternative of ingredient is the ingredient is really expensive ,if not dont.
+    def gemini_rewrite(self, instruction):
+
+        load_dotenv()
+        client = genai.Client()
+
+        prompt = f"""Rewrite the cooking instructions for this recipe into simple, well-structured numbered steps.
+        Keep all measurements, temperatures, and cooking times accurate.
+        The meal is made in Nigeria, so suggest locally available or cheaper alternatives only if an ingredient is expensive or hard to find locally.
+        then rate the recipe/food making on a difficulty level of easy,medium or hard.
+
+        Return ONLY a JSON object with these exact keys:
+        {{
+            "simple_steps": ["Step 1", "Step 2"],
+            "difficulty": "Easy, Medium, or Hard",
+            "substitutes": ["Original ingredient - Cheaper Nigerian alternative"]
+        }}
 
         Original Instructions:
         {instruction}
         """
         response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
+            model='gemini-3.5-flash-lite',
             contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type='application/json',
+            ),
         )
-        return response.text.strip()
+        return json.loads(response.text)
 
     def name_search(self,name):
         if not name or not name.strip():
             raise ValueError('Please enter a meal name')
         
-        name = name.replace(' ','')
-        
+        name = name.strip()
+
         data = self.make_request('search.php', {'s': name})
         meals = data.get('meals')
         
@@ -50,13 +63,20 @@ class MealDBClient:
             
         food = {}
         meal = meals[0]
+        for m in meals:
+            title = (m.get('strMeal') or '').lower()
+            if title == name.lower():
+                meal = m
+                break
+            if title.startswith(name.lower()):
+                meal = m
         ingredients = {}
         instruction = meal.get('strInstructions')
         #Instructions = self.gemini_rewrite(instruction)
         
         for i in range(1,21):
-            ingredient = meal[f'strIngredient{i}'].strip()
-            measure = meal[f'strMeasure{i}'].strip()
+            ingredient = (meal.get(f'strIngredient{i}') or '').strip()
+            measure = (meal.get(f'strMeasure{i}') or '').strip()
             
             if ingredient and measure:
                 ingredients[ingredient] = measure
@@ -64,10 +84,8 @@ class MealDBClient:
         if len(ingredients) > 0:
             food = {
                 'name': meal.get('strMeal'),
-                'id':meal.get('idMeal'),
                 'category':meal.get('strCategory'),
-                'country':meal.get('strCountry'),
-                'image':meal.get('strMealThumb'),
+                'thumbnail':meal.get('strMealThumb'),
                 'instructions': meal.get('strInstructions'),
                 'ingredients' : ingredients}
         return food
@@ -76,43 +94,42 @@ class MealDBClient:
         if not ingredient or not ingredient.strip():
             raise ValueError('Please enter a main ingredient.')
 
-        ingredient = ingredient.strip().replace(" ", "_")
-        data = self._get_json('filter.php', {'i': ingredient})
+        ingredient = ingredient.strip()
+        data = self.make_request('filter.php', {'i': ingredient})
         meals = data.get('meals')
         if not meals:
             raise ValueError(f"No meals found with ingredient '{ingredient.strip()}'.")
 
         results = []
-        for meal in meals:
+        for meal in meals[:10]:
             results.append({
                 "name": meal['strMeal'],
                 'id' : meal['idMeal'],
-                "Country": meal['strCountry'],
-                
+                "thumbnail": meal['strMealThumb']
             })
         return results
     
     def search_by_category(self, category):
-            if not category or not category.strip():
-                raise ValueError('Please enter a category.')
-    
-            data = self._get_json('filter.php', {'c': category.strip()})
-            meals = data.get('meals')
-            if not meals:
-                raise ValueError(f"No meals found in category '{category.strip()}'.")
-    
-            results = []
-            for meal in meals:
-                results.append({
-                    "name": meal['strMeal'],
-                    'id' : meal['idMeal'],
-                    "Country": meal['strCountry'],
-                })
-            return results
+        if not category or not category.strip():
+            raise ValueError('Please enter a category.')
+
+        data = self.make_request('filter.php', {'c': category.strip()})
+        meals = data.get('meals')
+        if not meals:
+            raise ValueError(f"No meals found in category '{category.strip()}'.")
+
+        results = []
+        for meal in meals[:10]:
+            results.append({
+                "name": meal['strMeal'],
+                'id' : meal['idMeal'],
+                "thumbnail": meal['strMealThumb'],
+            })
+        return results
 
     def id_search(self,id:int):
-        if not id:
-            raise ValueError('Please enter a meal name')
+        if not id or not str(id).strip():
+            raise ValueError('Please enter a meal ID')
         
         data = self.make_request('lookup.php', {'i': id})
         meals = data.get('meals')
@@ -126,8 +143,8 @@ class MealDBClient:
         
         
         for i in range(1,21):
-            ingredient = meal[f'strIngredient{i}'].strip()
-            measure = meal[f'strMeasure{i}'].strip()
+            ingredient = (meal.get(f'strIngredient{i}') or '').strip()
+            measure = (meal.get(f'strMeasure{i}') or '').strip()
             
             if ingredient and measure:
                 ingredients[ingredient] = measure
@@ -135,12 +152,9 @@ class MealDBClient:
         if len(ingredients) > 0:
             food = {
                 'name': meal.get('strMeal'),
-                #'id':meal.get('idMeal'),
+                'id':meal.get('idMeal'),
                 'category':meal.get('strCategory'),
-                'country': meal.get('strCountry'),
-                'image':meal.get('strMealThumb'),
+                'thumbnail':meal.get('strMealThumb'),
                 'instructions': meal.get('strInstructions'),
                 'ingredients' : ingredients}
         return food
-test = MealDBClient()
-print(test.id_search(53277))
