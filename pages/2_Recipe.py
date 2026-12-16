@@ -1,7 +1,10 @@
 import streamlit as st
 from mealdb import MealDBClient
 from storage import FavouritesStore, StorageError
+from meal_planner import DAYS, MEAL_TYPES, add_recipe
+from state import init_state
 
+init_state()
 recipe = st.session_state.selected_recipe
 
 st.title("📖 Recipe")
@@ -41,6 +44,19 @@ try:
         st.rerun()
 except StorageError as e:
     st.error(f"Could not use favourites. {e}")
+
+st.divider()
+st.subheader("📅 Add to meal plan")
+col1, col2, col3 = st.columns([2, 2, 1])
+day = col1.selectbox("Day", DAYS)
+meal_type = col2.selectbox("Meal", MEAL_TYPES)
+col3.write("")  # pushes the button down to line up with the boxes
+if col3.button("Add"):
+    try:
+        add_recipe(st.session_state.meal_plan, day, meal_type, recipe)
+        st.success(f"Added {recipe['name']} to {day} {meal_type.lower()}.")
+    except ValueError as e:
+        st.error(str(e))
 
 st.divider()
 st.subheader("🤖 AI Cooking Assistant")

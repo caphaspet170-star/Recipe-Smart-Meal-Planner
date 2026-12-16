@@ -1,7 +1,9 @@
 import streamlit as st
 from mealdb import MealDBClient
 from recipe_model import to_frontend_dict
+from state import init_state
 
+init_state()
 client = MealDBClient()
 
 st.title("🔍 Search Meals")
