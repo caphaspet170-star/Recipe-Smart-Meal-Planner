@@ -1,5 +1,6 @@
 import streamlit as st
-from mock_data import mock_ai_analysis, AIServiceError
+from mealdb import MealDBClient
+from storage import FavouritesStore, StorageError
 
 recipe = st.session_state.selected_recipe
 
@@ -13,7 +14,9 @@ if recipe is None:
     st.stop()
 
 st.header(recipe["name"])
-st.caption(f'{recipe["category"]} • {recipe["cuisine"]}')
+details = [d for d in (recipe["category"], recipe["cuisine"]) if d]
+if details:
+    st.caption(" • ".join(details))
 
 if recipe["thumbnail"]:
     st.image(recipe["thumbnail"], width=300)
@@ -23,35 +26,48 @@ for item in recipe["ingredients"]:
     st.write(f'- {item["measure"]} {item["name"]}')
 
 st.subheader("Instructions")
-st.write(recipe["instructions"])
+# TheMealDB uses \r\n line breaks, so show each paragraph on its own
+for line in recipe["instructions"].splitlines():
+    if line.strip():
+        st.write(line.strip())
 
-# Favourites button (no duplicates, checked by id)
-favourite_ids = [f["id"] for f in st.session_state.favourites]
-if recipe["id"] in favourite_ids:
-    st.success("Saved in your favourites ⭐")
-elif st.button("⭐ Add to favourites"):
-    st.session_state.favourites.append(recipe)
-    st.rerun()
+# Favourites are saved to data/favourites.json so they survive a refresh
+try:
+    favourites = FavouritesStore()
+    if favourites.is_favourite(recipe["id"]):
+        st.success("Saved in your favourites ⭐")
+    elif st.button("⭐ Add to favourites"):
+        favourites.add(recipe)
+        st.rerun()
+except StorageError as e:
+    st.error(f"Could not use favourites. {e}")
 
-    st.divider()
+st.divider()
 st.subheader("🤖 AI Cooking Assistant")
 
 if st.button("✨ Simplify with AI"):
     if recipe["id"] not in st.session_state.ai_cache:
+        # send the ingredients too, so Gemini can suggest substitutes
+        ingredient_lines = [f'{i["measure"]} {i["name"]}' for i in recipe["ingredients"]]
+        text = "Ingredients:\n" + "\n".join(ingredient_lines) + "\n\n" + recipe["instructions"]
         try:
             with st.spinner("Asking the AI..."):
-                st.session_state.ai_cache[recipe["id"]] = mock_ai_analysis(recipe)
-        except AIServiceError:
+                st.session_state.ai_cache[recipe["id"]] = MealDBClient().gemini_rewrite(text)
+        except Exception as e:
+            # no API key, no internet, rate limit or a bad reply from Gemini
             st.error("The AI assistant is unavailable right now. You can still follow the original recipe above.")
+            st.caption(f"Details: {e}")
 
 analysis = st.session_state.ai_cache.get(recipe["id"])
 if analysis:
-    st.markdown(f'**Difficulty:** {analysis["difficulty"]}')
+    st.markdown(f'**Difficulty:** {analysis.get("difficulty", "Unknown")}')
 
     st.markdown("**Simple steps**")
-    for number, step in enumerate(analysis["simple_steps"], start=1):
+    for number, step in enumerate(analysis.get("simple_steps", []), start=1):
         st.write(f"{number}. {step}")
 
-    st.markdown("**Cheaper or local substitutes**")
-    for sub in analysis["substitutes"]:
-        st.write(f'- {sub["original"]} → {sub["substitute"]} ({sub["reason"]})')
+    substitutes = analysis.get("substitutes", [])
+    if substitutes:
+        st.markdown("**Cheaper or local substitutes**")
+        for sub in substitutes:
+            st.write(f"- {sub}")
